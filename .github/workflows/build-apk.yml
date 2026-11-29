@@ -14,13 +14,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+      - name: Locate or Extract Project and Build APK
+        run: |
+          if [ -z "$(find . -name 'settings.gradle.kts' -print -quit)" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' -print -quit)
+            if [ -n "$ZIP_FILE" ]; then
+              unzip -o "$ZIP_FILE"
+            fi
+          fi
+          SETTINGS_FILE=$(find . -name 'settings.gradle.kts' -print -quit)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found. Upload the downloaded ZIP file or extracted project files to this repository."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Building Android project in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/apk-out"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-out/cinenas-firetv.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: cinenas-firetv-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: apk-out/cinenas-firetv.apk
