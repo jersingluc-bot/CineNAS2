@@ -1,0 +1,6 @@
+{
+  "name": "CineNAS",
+  "description": "Netflix-inspired Fire TV Stick NAS media player with automatic network discovery, cover art browsing, and ADB over Wi-Fi installation guide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
